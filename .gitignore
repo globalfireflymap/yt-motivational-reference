@@ -1,0 +1,7 @@
+build/
+.cache/
+__pycache__/
+*.pyc
+scripts/client_secret.json
+client_secret*.json
+.env

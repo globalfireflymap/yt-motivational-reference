@@ -1,0 +1,98 @@
+name: Auto motivational video
+
+on:
+  schedule:
+    # Checks once a day; src/main.py only builds + uploads if >= 47h passed since the
+    # last upload (data/history.json), so you get 1 video every 2 days, every month,
+    # without the "*/2" day-of-month glitch (31 -> 1).
+    - cron: "0 15 * * *"   # 15:00 UTC = 9-10am Mexico City / 4-5pm Madrid
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignore the 48h rule and upload now"
+        type: boolean
+        default: false
+      no_upload:
+        description: "Only build the video (download it from the run artifacts)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg + fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Cache fonts & stickers
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/fonts
+            .cache/emoji
+          key: assets-v1-${{ github.run_id }}
+          restore-keys: assets-v1-
+
+      - name: Build & upload video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          # optional tuning via repo Variables (Settings > Secrets and variables > Actions > Variables)
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          TTS_VOICE: ${{ vars.TTS_VOICE }}
+          TARGET_WORDS: ${{ vars.TARGET_WORDS }}
+          VIDEO_MIN_MINUTES: ${{ vars.VIDEO_MIN_MINUTES }}
+          VIDEO_MAX_MINUTES: ${{ vars.VIDEO_MAX_MINUTES }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          REFERENCE_CHANNEL_HANDLE: ${{ vars.REFERENCE_CHANNEL_HANDLE }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          if [ "${{ inputs.no_upload }}" = "true" ]; then ARGS="$ARGS --no-upload"; fi
+          python src/main.py $ARGS
+
+      - name: Keep video as run artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            build/video.mp4
+            build/thumbnail.jpg
+            build/script.json
+          retention-days: 5
+          if-no-files-found: ignore
+
+      - name: Save upload history
+        run: |
+          if [ -n "$(git status --porcelain data/history.json)" ]; then
+            git config user.name "video-bot"
+            git config user.email "video-bot@users.noreply.github.com"
+            git add data/history.json
+            git commit -m "Upload log: $(date -u +%F)"
+            git push
+          fi

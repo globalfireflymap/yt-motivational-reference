@@ -1,0 +1,23 @@
+{
+  "topic": "disciplina",
+  "title": "La disciplina que nadie quiere tener (pero todos necesitan)",
+  "thumbnail_text": "Nadie vendrá a salvarte",
+  "description": "Demo.",
+  "tags": ["motivación", "disciplina"],
+  "sections": [
+    {
+      "card_title": "Escucha esto",
+      "card_points": ["Nadie vendrá a salvarte", "Tú tienes la llave"],
+      "narration": "Hola a ti, que me escuchas desde México, desde España, desde Argentina o Colombia... Hoy quiero decirte algo que quizá duela un poco. Nadie va a venir a salvarte. Y eso, aunque no lo creas, es la mejor noticia de tu vida.",
+      "footage_queries": ["sunrise mountain"],
+      "stickers": ["🇲🇽", "🇪🇸", "🗝️"]
+    },
+    {
+      "card_title": "Lo que NO debes hacer",
+      "card_points": ["Esperar el momento perfecto", "Compararte con otros", "Rendirte el lunes"],
+      "narration": "Mira, lo primero que no debes hacer es esperar el momento perfecto. Ese momento no existe. Piénsalo... ¿cuántas veces dijiste mañana empiezo? Y mañana se convirtió en meses. No te compares con nadie, porque cada camino es distinto.",
+      "footage_queries": ["man walking alone"],
+      "stickers": ["🚫", "⏳", "😔"]
+    }
+  ]
+}
